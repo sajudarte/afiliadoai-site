@@ -1,40 +1,82 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Apresentação do Afiliado AI, ferramenta privada de pesquisa e análise de oportunidades comerciais em marketplaces.">
-  <title>Afiliado AI — Garimpo Inteligente</title>
-  <style>
-    :root{color-scheme:light;--navy:#14243b;--blue:#2563eb;--ink:#1f2937;--muted:#64748b;--bg:#f5f7fb;--line:#e2e8f0}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
-    header{background:var(--navy);color:white;padding:22px max(24px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
-    .brand{font-weight:800;font-size:1.2rem;letter-spacing:.2px}.tag{font-size:.82rem;color:#dbeafe;border:1px solid #49617f;border-radius:999px;padding:5px 11px}
-    main{max-width:1080px;margin:0 auto;padding:64px 24px}.hero{background:white;border:1px solid var(--line);border-radius:22px;padding:48px;box-shadow:0 12px 36px #0f172a0b}
-    .eyebrow{color:var(--blue);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.12;margin:12px 0 18px;color:var(--navy)}.lead{font-size:1.15rem;color:#475569;max-width:760px}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}.item{border:1px solid var(--line);border-radius:14px;padding:20px;background:#fbfdff}.item h2{font-size:1.02rem;margin:0 0 8px;color:var(--navy)}.item p{margin:0;color:var(--muted);font-size:.94rem}
-    .flow{margin-top:28px;padding:24px;border-radius:14px;background:#eff6ff;border:1px solid #dbeafe}.flow h2{margin:0 0 8px;font-size:1.05rem;color:var(--navy)}.flow p{margin:0;color:#334155}
-    .notice{margin-top:26px;color:var(--muted);font-size:.88rem;border-top:1px solid var(--line);padding-top:18px}
-    footer{text-align:center;padding:24px;color:#64748b;font-size:.85rem}
-    @media(max-width:760px){header{padding:18px 20px}.hero{padding:28px 22px}.grid{grid-template-columns:1fr}main{padding:32px 16px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Painel operacional do Afiliado AI para pesquisa e análise de oportunidades comerciais.">
+<title>Afiliado AI — Garimpo Inteligente</title>
+<style>
+:root{color-scheme:light;--navy:#14243b;--blue:#2563eb;--ink:#1f2937;--muted:#64748b;--bg:#f5f7fb;--line:#e2e8f0;--green:#15803d;--red:#b91c1c;--amber:#b45309}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header{background:var(--navy);color:white;padding:18px max(20px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.2rem}.tag{font-size:.8rem;color:#dbeafe;border:1px solid #49617f;border-radius:999px;padding:5px 11px}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 56px}.intro{margin:0 0 22px}.eyebrow{color:var(--blue);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.75rem}
+h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.12;margin:7px 0;color:var(--navy)}h2{font-size:1.1rem;color:var(--navy);margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:.86rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:18px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 24px #0f172a08;margin-bottom:18px}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:150px}
+label{font-size:.86rem;font-weight:700;color:#334155}input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px 11px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:180px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.82rem}
+button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:750;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}button:disabled{opacity:.55;cursor:not-allowed}
+.notice{border:1px solid #fcd34d;background:#fffbeb;color:#78350f;border-radius:11px;padding:12px 14px;font-size:.9rem;margin-top:12px}
+.status{border-radius:10px;padding:11px 13px;background:#f1f5f9;color:#334155;font-size:.9rem;margin-top:12px;white-space:pre-wrap}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:13px}.metric strong{display:block;font-size:1.35rem;color:var(--navy)}.metric span{font-size:.78rem;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tab{background:#f1f5f9;color:#334155;padding:8px 12px}.tab.active{background:var(--navy);color:white}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#475569;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+.pill{display:inline-block;border-radius:999px;padding:3px 8px;font-size:.75rem;font-weight:800}.lucro{background:#dcfce7;color:#166534}.prejuizo{background:#fee2e2;color:#991b1b}.equilibrio{background:#fef3c7;color:#92400e}
+.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:.82rem;padding:22px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){main{padding:20px 12px 40px}.panel{padding:15px}.metrics{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
-  <header><div class="brand">Afiliado AI</div><div class="tag">Ferramenta privada · Uso próprio</div></header>
-  <main>
-    <section class="hero">
-      <div class="eyebrow">Garimpo inteligente de produtos</div>
-      <h1>Pesquisa e análise de oportunidades comerciais</h1>
-      <p class="lead">O Afiliado AI é um projeto de uso próprio para organizar informações disponíveis sobre produtos em marketplaces, avaliar oportunidades e apoiar a preparação de conteúdo de divulgação com revisão humana.</p>
-      <div class="grid">
-        <article class="item"><h2>Pesquisa de produtos</h2><p>Estrutura para consultar informações disponibilizadas por APIs oficiais e registrar a origem e a data de atualização dos dados.</p></article>
-        <article class="item"><h2>Análise comercial</h2><p>Comparação de critérios como preço, sinais de demanda, reputação e comissão somente quando houver informação confirmada.</p></article>
-        <article class="item"><h2>Revisão de conteúdo</h2><p>Organização de candidatos e preparação de rascunhos, com validação de conformidade e aprovação humana.</p></article>
-      </div>
-      <div class="flow"><h2>Fluxo de utilização previsto</h2><p>Consultar dados autorizados → avaliar oportunidades → complementar manualmente informações de afiliado quando necessário → revisar e aprovar rascunhos. A ferramenta não publica anúncios automaticamente.</p></div>
-      <p class="notice"><strong>Estado da demonstração:</strong> esta página é uma apresentação informativa do projeto, não uma demonstração operacional nem uma integração ativa com o Mercado Livre. Nenhuma credencial, token, dado de conta ou informação privada é exibida. A disponibilidade de cada dado depende das permissões concedidas pelas APIs oficiais.</p>
-    </section>
-  </main>
-  <footer>Afiliado AI · Projeto privado de pesquisa e análise comercial</footer>
-</body>
-</html>
+<header><div class="brand">Afiliado AI</div><div class="tag">Garimpo inteligente · Uso próprio</div></header>
+<main>
+<section class="intro"><div class="eyebrow">Painel operacional</div><h1>Encontre oportunidades com mais inteligência</h1>
+<p class="muted">Meta inicial: triar até 500 produtos por categoria, aprofundar os 50 melhores e destacar os 20 principais. O volume real depende dos limites e permissões das fontes oficiais.</p></section>
+<div class="layout"><section>
+<div class="panel"><h2>1. Garimpo por categoria</h2><div class="row">
+<div class="field"><label for="category">Categoria</label><select id="category"><option value="informatica">Informática</option><option value="casa">Casa e decoração</option><option value="beleza">Beleza e cuidados pessoais</option><option value="ferramentas">Ferramentas</option><option value="eletrodomesticos">Eletrodomésticos</option><option value="esportes">Esportes e fitness</option><option value="bebes">Bebês e crianças</option><option value="outra">Outra categoria</option></select></div>
+<div class="field"><label for="customCategory">Outra categoria (opcional)</label><input id="customCategory" placeholder="Ex.: acessórios para celular"></div><div><button id="searchBtn">Buscar produtos</button></div></div>
+<div class="notice"><strong>Busca automática pendente:</strong> a integração oficial do Mercado Livre ainda aguarda autorização. Este botão verifica a disponibilidade; não simula resultados nem usa scraping.</div>
+<div id="searchStatus" class="status" aria-live="polite">Aguardando solicitação de busca.</div></div>
+<div class="panel"><h2>2. Analisar produtos disponíveis</h2><p class="muted small">Enquanto a busca oficial não é liberada, você pode testar o motor com produtos em JSON obtidos de uma fonte autorizada. A análise e os rankings são calculados pelo Worker.</p>
+<label for="productsJson">Lista de produtos (JSON)</label>
+<textarea id="productsJson" spellcheck="false" placeholder='[
+  {
+    "title": "Produto exemplo",
+    "price": 100,
+    "original_price": 120,
+    "sold_quantity": 500,
+    "commission_rate": 15,
+    "commission_confirmed": true,
+    "seller_reputation": 95,
+    "competitors_count": 10,
+    "free_shipping": true,
+    "estimated_monthly_sales": 30
+  }
+]'></textarea>
+<div class="row" style="margin-top:12px"><div class="field"><label for="organicCost">Custo orgânico por venda (R$)</label><input id="organicCost" type="number" min="0" step="0.01" placeholder="Ex.: 5"></div>
+<div class="field"><label for="paidCost">Custo pago por venda (R$)</label><input id="paidCost" type="number" min="0" step="0.01" placeholder="Ex.: 20"></div><div><button id="analyzeBtn">Analisar produtos</button></div></div>
+<div id="analysisStatus" class="status" aria-live="polite">Aguardando produtos para análise.</div></div>
+<div id="results" class="panel hidden"><h2>3. Resultado da análise</h2><div class="metrics">
+<div class="metric"><strong id="sampleSize">0</strong><span>Produtos analisados</span></div><div class="metric"><strong id="averagePrice">—</strong><span>Preço médio</span></div><div class="metric"><strong id="medianPrice">—</strong><span>Preço mediano</span></div></div>
+<div style="margin-top:20px"><div class="tabs"><button class="tab active" data-tab="commercial">Comercial</button><button class="tab" data-tab="organic">Lucro orgânico</button><button class="tab" data-tab="paid">Lucro pago</button></div>
+<div id="commercial" class="tabContent table-wrap"></div><div id="organic" class="tabContent table-wrap hidden"></div><div id="paid" class="tabContent table-wrap hidden"></div></div></div>
+</section>
+<aside><div class="panel"><h2>Configuração do garimpo</h2><div class="metric"><strong>500</strong><span>Meta inicial por categoria</span></div><div class="metric" style="margin-top:9px"><strong>50</strong><span>Meta de análise aprofundada</span></div><div class="metric" style="margin-top:9px"><strong>20</strong><span>Meta do ranking final</span></div><p class="small muted">Parâmetros planejados; dependem da disponibilidade e dos limites da fonte oficial.</p></div>
+<div class="panel"><h2>Regras de confiabilidade</h2><ul class="small muted" style="padding-left:18px;margin-bottom:0"><li>Comissão só entra no cálculo quando confirmada.</li><li>Custos ausentes não geram lucro fictício.</li><li>Estimativas são identificadas como estimativas.</li><li>Resultados exigem validação humana.</li></ul></div></aside></div>
+</main><footer>Afiliado AI · Projeto privado de pesquisa e análise comercial</footer>
+<script>
+const API_BASE="https://afiliadoai-api.sergioajudarte.workers.dev";
+const $=id=>document.getElementById(id);
+function money(v){if(v===null||v===undefined||v==="")return "—";return Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function pill(s){const label=s==="prejuizo"?"Prejuízo":s==="equilibrio"?"Equilíbrio":"Lucro";return `<span class="pill ${safe(s)}">${label}</span>`;}
+function table(items,channel){if(!items?.length)return '<p class="muted small">Nenhum produto com dados suficientes para este ranking.</p>';const fin=channel!=="commercial";return `<table><thead><tr>${fin?"<th>Pos.</th><th>Produto</th><th>Lucro/venda</th><th>Lucro mensal estimado</th><th>Status</th>":"<th>Pos.</th><th>Produto</th><th>Pontuação</th><th>Comissão</th><th>Comissão estimada</th>"}</tr></thead><tbody>${items.slice(0,fin?20:50).map((p,i)=>{const x=fin?p.profit_analysis?.[channel]:null;return `<tr><td>${fin?(p.profit_ranking??i+1):(p.ranking??i+1)}</td><td>${safe(p.title)}</td>${fin?`<td>${money(x?.net_profit_per_sale)}</td><td>${money(x?.estimated_monthly_profit)}</td><td>${pill(p.profit_status)}</td>`:`<td>${p.opportunity_score??"—"}</td><td>${p.commission_confirmed?"Confirmada":"Não confirmada"}</td><td>${money(p.estimated_commission_per_sale)}</td>`}</tr>`}).join("")}</tbody></table>`;}
+function showTab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));document.querySelectorAll(".tabContent").forEach(e=>e.classList.toggle("hidden",e.id!==n));}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+$("searchBtn").addEventListener("click",async()=>{const category=$("customCategory").value.trim()||$("category").value;$("searchBtn").disabled=true;$("searchStatus").textContent="Consultando disponibilidade da busca oficial…";try{const r=await fetch(`${API_BASE}/api/search?category=${encodeURIComponent(category)}`);const d=await r.json();if(r.status===503||d.status==="pending")$("searchStatus").textContent="A busca automática ainda aguarda autorização oficial do Mercado Livre. Nenhuma pesquisa externa foi executada. Use a análise abaixo enquanto isso.";else if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);else $("searchStatus").textContent=JSON.stringify(d,null,2);}catch(e){$("searchStatus").textContent=`Não foi possível consultar a busca: ${e.message}`;}finally{$("searchBtn").disabled=false;}});
+$("analyzeBtn").addEventListener("click",async()=>{$("analyzeBtn").disabled=true;$("analysisStatus").textContent="Enviando produtos para análise…";try{const products=JSON.parse($("productsJson").value);if(!Array.isArray(products)||!products.length)throw new Error("Informe uma lista JSON com pelo menos um produto.");const assumptions={};if($("organicCost").value!=="")assumptions.organic_cost_per_sale=Number($("organicCost").value);if($("paidCost").value!=="")assumptions.paid_cost_per_sale=Number($("paidCost").value);const r=await fetch(`${API_BASE}/api/analyze`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:"user_supplied",profit_assumptions:assumptions,products})});const d=await r.json();if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);$("sampleSize").textContent=d.sample_size??products.length;$("averagePrice").textContent=money(d.indicators?.average_price);$("medianPrice").textContent=money(d.indicators?.median_price);$("commercial").innerHTML=table(d.products||[],"commercial");$("organic").innerHTML=table(d.profit_rankings?.organic||[],"organic");$("paid").innerHTML=table(d.profit_rankings?.paid||[],"paid");$("results").classList.remove("hidden");showTab("commercial");$("analysisStatus").textContent=`Análise concluída. ${d.sample_size??products.length} produto(s) processado(s).`;}catch(e){$("analysisStatus").textContent=`Não foi possível concluir a análise: ${e.message}`;}finally{$("analyzeBtn").disabled=false;}});
+</script>
+</body></html>
