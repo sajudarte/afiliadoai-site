@@ -26,7 +26,7 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#475569;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
 .score-details{min-width:190px;max-width:330px;white-space:normal}.score-details summary{cursor:pointer;color:#1e40af;font-weight:750}.score-details div{padding:8px 0;white-space:normal}.score-details ul{margin:6px 0 10px;padding-left:18px}.score-details li{white-space:normal;margin:4px 0}.score-details strong{display:block;margin-top:6px}
 .pill{display:inline-block;border-radius:999px;padding:3px 8px;font-size:.75rem;font-weight:800}.lucro{background:#dcfce7;color:#166534}.prejuizo{background:#fee2e2;color:#991b1b}.equilibrio{background:#fef3c7;color:#92400e}
-.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:.82rem;padding:22px}
+.checkline{display:flex;align-items:flex-start;gap:9px;font-size:.88rem;color:#334155;margin:9px 0}.checkline input{width:auto;margin-top:4px}.draft-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.compliance-note{border:1px solid #fcd34d;background:#fffbeb;color:#78350f;border-radius:11px;padding:12px 14px;font-size:.88rem;margin:12px 0}.studio-output{min-height:250px;white-space:pre-wrap}.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:.82rem;padding:22px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){main{padding:20px 12px 40px}.panel{padding:15px}.metrics{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -70,6 +70,23 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
 <div class="metric"><strong id="sampleSize">0</strong><span>Produtos analisados</span></div><div class="metric"><strong id="averagePrice">—</strong><span>Preço médio</span></div><div class="metric"><strong id="medianPrice">—</strong><span>Preço mediano</span></div></div>
 <div style="margin-top:20px"><div class="tabs"><button class="tab active" data-tab="commercial">Comercial</button><button class="tab" data-tab="organic">Lucro orgânico</button><button class="tab" data-tab="paid">Lucro pago</button></div>
 <div id="commercial" class="tabContent table-wrap"></div><div id="organic" class="tabContent table-wrap hidden"></div><div id="paid" class="tabContent table-wrap hidden"></div></div></div>
+<div class="panel" id="adStudioPanel">
+  <h2>4. Estúdio de Divulgação — rascunhos</h2>
+  <p class="muted small">Gera textos-base a partir dos dados importados. Nesta etapa, o painel não publica nas redes sociais e não cria imagens ou vídeos. Não acrescenta avaliações, descontos, benefícios ou características que não estejam comprovados.</p>
+  <div class="row">
+    <div class="field"><label for="adProductSelect">Produto</label><select id="adProductSelect"><option value="">Importe produtos primeiro</option></select></div>
+    <div class="field"><label for="adFormatSelect">Formato de divulgação</label><select id="adFormatSelect"><option value="instagram">Instagram — publicação</option><option value="story">Instagram — Story</option><option value="facebook">Facebook — página</option><option value="pinterest">Pinterest — Pin</option><option value="tiktok">TikTok — roteiro curto</option></select></div>
+  </div>
+  <label class="checkline"><input id="adPriceConfirmed" type="checkbox"> Confirmo que conferi agora o preço e a disponibilidade na página atual do produto. Só assim o preço poderá entrar no rascunho.</label>
+  <label class="checkline"><input id="adChannelApproved" type="checkbox"> Confirmo que o canal/perfil usado está declarado e aprovado para divulgação no meu cadastro do programa de afiliados.</label>
+  <label class="checkline"><input id="adMediaRightsConfirmed" type="checkbox"> Confirmo que qualquer imagem, vídeo, música ou outro material visual que eu adicionar tem autorização de uso.</label>
+  <div class="compliance-note"><strong>Trava de conformidade:</strong> o texto sempre identifica que é publicidade e contém link de afiliado. Não use logotipos da Shopee nem materiais de terceiros sem autorização. A conferência dos termos do programa, da legislação e das regras da rede continua obrigatória. A publicação automática ainda não está habilitada.</div>
+  <div class="row"><button id="generateAdDraftBtn" type="button">Gerar rascunho</button><button id="copyAdDraftBtn" class="secondary" type="button" disabled>Copiar texto</button></div>
+  <div id="adDraftStatus" class="status" aria-live="polite">Depois de importar produtos, selecione um item para preparar o texto de divulgação.</div>
+  <label for="adDraftOutput" style="display:block;margin-top:12px">Texto de divulgação</label>
+  <textarea id="adDraftOutput" class="studio-output" readonly placeholder="O rascunho aparecerá aqui."></textarea>
+  <p class="small muted">Este primeiro gerador usa modelos e dados verificados do CSV; ainda não é uma conexão com IA generativa nem com as APIs de publicação das redes sociais.</p>
+</div>
 </section>
 <aside><div class="panel"><h2>Configuração do garimpo</h2><div class="metric"><strong>500</strong><span>Meta inicial por categoria</span></div><div class="metric" style="margin-top:9px"><strong>50</strong><span>Meta de análise aprofundada</span></div><div class="metric" style="margin-top:9px"><strong>20</strong><span>Meta do ranking final</span></div><p class="small muted">Parâmetros planejados; dependem da disponibilidade e dos limites da fonte oficial.</p></div>
 <div class="panel"><h2>Regras de confiabilidade</h2><ul class="small muted" style="padding-left:18px;margin-bottom:0"><li>Comissão só entra no cálculo quando confirmada.</li><li>Custos ausentes não geram lucro fictício.</li><li>Estimativas são identificadas como estimativas.</li><li>Resultados exigem validação humana.</li></ul></div></aside></div>
@@ -177,13 +194,96 @@ $("importShopeeCsvBtn").addEventListener("click",async()=>{
     }
     if(!products.length)throw new Error("Nenhum produto válido com link de oferta foi encontrado.");
     $("productsJson").value=JSON.stringify(products,null,2);
+    refreshAdProductOptions();
     currentDataSource="shopee_affiliate_csv";
     $("csvImportStatus").textContent=`Importação concluída: ${products.length} produto(s). ${skipped} linha(s) ignorada(s). Taxas e links foram importados; faixas de vendas foram preservadas como texto. Confira os dados e clique em “Analisar produtos”.`;
     $("analysisStatus").textContent="Produtos importados do CSV oficial da Shopee. Informe os custos por venda antes de interpretar os rankings financeiros.";
   }catch(e){$("csvImportStatus").textContent=`Não foi possível importar o CSV: ${e.message}`;}
   finally{$("importShopeeCsvBtn").disabled=false;}
 });
-$("productsJson").addEventListener("input",()=>{currentDataSource="user_supplied";});
+function getCurrentProducts(){
+  try{
+    const parsed=JSON.parse($("productsJson").value);
+    return Array.isArray(parsed)?parsed:[];
+  }catch{return [];}
+}
+function isValidShopeeAffiliateUrl(value){
+  try{
+    const u=new URL(String(value||"").trim());
+    return u.protocol==="https:" && (u.hostname==="shopee.com.br" || u.hostname.endsWith(".shopee.com.br"));
+  }catch{return false;}
+}
+function refreshAdProductOptions(){
+  const select=$("adProductSelect");
+  const products=getCurrentProducts();
+  const previous=select.value;
+  select.innerHTML="";
+  if(!products.length){
+    select.add(new Option("Importe produtos primeiro",""));
+    return;
+  }
+  products.forEach((p,index)=>{
+    const eligible=p && p.commission_confirmed===true && isValidShopeeAffiliateUrl(p.affiliate_url);
+    const label=`${p.title||"Produto sem título"}${eligible?"":" — link/comissão pendente"}`;
+    select.add(new Option(label,String(index)));
+  });
+  if(previous!=="" && Number(previous)<products.length)select.value=previous;
+  else select.value="0";
+}
+function buildAffiliateDraft(product,format,includePrice){
+  const title=String(product.title||"Produto").trim();
+  const link=String(product.affiliate_url||"").trim();
+  const priceLine=includePrice && Number.isFinite(Number(product.price))
+    ? `Preço conferido por você na página do produto: ${money(Number(product.price))}.\n`
+    : "Consulte o preço, estoque, frete e condições atuais diretamente na página da oferta.\n";
+  const disclosure="Publicidade | Link de afiliado: posso receber comissão se você comprar por este link, sem custo adicional para você.";
+  const footer=`\n\n${disclosure}\n${link}\n\nPreço, estoque, frete e condições podem mudar. Confira os detalhes na página da oferta.`;
+  if(format==="story"){
+    return `OFERTA PARA CONFERIR\n\n${title}\n${priceLine}\nToque no link para consultar os detalhes da oferta.${footer}`;
+  }
+  if(format==="facebook"){
+    return `Confira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${disclosure}\nLink: ${link}\n\nAs condições podem mudar; consulte a página antes de comprar.`;
+  }
+  if(format==="pinterest"){
+    return `${title}\n\nConsulte os detalhes e as condições atuais na página da oferta.\n${priceLine}\n${disclosure}\n${link}`;
+  }
+  if(format==="tiktok"){
+    return `ROTEIRO CURTO — ${title}\n\nCena 1: mostre o produto usando apenas imagem/vídeo com autorização de uso.\nFala: “Quer conferir os detalhes deste produto? Acesse a oferta pelo link.”\nCena 2: mostre informações que estejam efetivamente descritas na página do produto; não acrescente promessas ou características não verificadas.\n\nDescrição do vídeo:\n${title}\n${priceLine}${disclosure}\n${link}\nPreço, estoque, frete e condições podem mudar. Confira na página da oferta.`;
+  }
+  return `Confira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${disclosure}\nLink: ${link}\n\nAs condições podem mudar; consulte a página antes de comprar.`;
+}
+$("productsJson").addEventListener("input",()=>{currentDataSource="user_supplied";refreshAdProductOptions();});
+$("generateAdDraftBtn").addEventListener("click",()=>{
+  const products=getCurrentProducts();
+  const index=Number($("adProductSelect").value);
+  const product=Number.isInteger(index)?products[index]:null;
+  if(!product){$("adDraftStatus").textContent="Nenhum produto disponível. Importe o CSV da Shopee primeiro.";return;}
+  if(product.commission_confirmed!==true){$("adDraftStatus").textContent="Bloqueado: a comissão do produto não está confirmada.";return;}
+  if(!isValidShopeeAffiliateUrl(product.affiliate_url)){$("adDraftStatus").textContent="Bloqueado: o link de afiliado está ausente ou não corresponde a um domínio Shopee HTTPS reconhecido.";return;}
+  const includePrice=$("adPriceConfirmed").checked;
+  const format=$("adFormatSelect").value;
+  const draft=buildAffiliateDraft(product,format,includePrice);
+  $("adDraftOutput").value=draft;
+  $("copyAdDraftBtn").disabled=false;
+  const checks=[];
+  if(!includePrice)checks.push("preço omitido porque não foi confirmado agora");
+  if(!$("adChannelApproved").checked)checks.push("confirmar que o canal está aprovado/declarado no programa");
+  if(["tiktok","instagram","story","pinterest"].includes(format) && !$("adMediaRightsConfirmed").checked)checks.push("não adicionar imagens, vídeos ou músicas sem autorização");
+  checks.push("publicação automática indisponível nesta versão");
+  $("adDraftStatus").textContent="Rascunho criado. Antes de publicar: "+checks.join("; ")+". O texto inclui identificação publicitária e link de afiliado.";
+});
+$("copyAdDraftBtn").addEventListener("click",async()=>{
+  const value=$("adDraftOutput").value;
+  if(!value)return;
+  try{
+    await navigator.clipboard.writeText(value);
+    $("adDraftStatus").textContent="Texto copiado. Lembre-se de cumprir as verificações de conformidade antes de qualquer publicação.";
+  }catch{
+    $("adDraftOutput").focus();$("adDraftOutput").select();
+    $("adDraftStatus").textContent="Selecione o texto no campo e use Ctrl+C para copiar.";
+  }
+});
+
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 $("loadDemoBtn").addEventListener("click",()=>{
   currentDataSource="demo";
@@ -197,6 +297,7 @@ $("loadDemoBtn").addEventListener("click",()=>{
   $("paidCost").value="25";
   $("analysisStatus").textContent="Dados fictícios carregados. Clique em Analisar produtos para executar o teste.";
 });
+refreshAdProductOptions();
 $("searchBtn").addEventListener("click",async()=>{const category=$("customCategory").value.trim()||$("category").value;$("searchBtn").disabled=true;$("searchStatus").textContent="Consultando disponibilidade da busca oficial…";try{const r=await fetch(`${API_BASE}/api/search?category=${encodeURIComponent(category)}`);const d=await r.json();if(r.status===503||d.status==="pending")$("searchStatus").textContent="A busca automática ainda aguarda autorização oficial do Mercado Livre. Nenhuma pesquisa externa foi executada. Use a análise abaixo enquanto isso.";else if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);else $("searchStatus").textContent=JSON.stringify(d,null,2);}catch(e){$("searchStatus").textContent=`Não foi possível consultar a busca: ${e.message}`;}finally{$("searchBtn").disabled=false;}});
 $("analyzeBtn").addEventListener("click",async()=>{$("analyzeBtn").disabled=true;$("analysisStatus").textContent="Enviando produtos para análise…";try{const products=JSON.parse($("productsJson").value);if(!Array.isArray(products)||!products.length)throw new Error("Informe uma lista JSON com pelo menos um produto.");const assumptions={};if($("organicCost").value!=="")assumptions.organic_cost_per_sale=Number($("organicCost").value);if($("paidCost").value!=="")assumptions.paid_cost_per_sale=Number($("paidCost").value);const r=await fetch(`${API_BASE}/api/analyze`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:currentDataSource,profit_assumptions:assumptions,products})});const d=await r.json();if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);$("sampleSize").textContent=d.sample_size??products.length;$("averagePrice").textContent=money(d.indicators?.average_price);$("medianPrice").textContent=money(d.indicators?.median_price);$("commercial").innerHTML=table(d.products||[],"commercial");$("organic").innerHTML=table(d.profit_rankings?.organic||[],"organic");$("paid").innerHTML=table(d.profit_rankings?.paid||[],"paid");$("results").classList.remove("hidden");showTab("commercial");$("analysisStatus").textContent=`Análise concluída. ${d.sample_size??products.length} produto(s) processado(s).`;}catch(e){$("analysisStatus").textContent=`Não foi possível concluir a análise: ${e.message}`;}finally{$("analyzeBtn").disabled=false;}});
 </script>
