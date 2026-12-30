@@ -234,23 +234,25 @@ function buildAffiliateDraft(product,format,includePrice){
   const title=String(product.title||"Produto").trim();
   const link=String(product.affiliate_url||"").trim();
   const priceLine=includePrice && Number.isFinite(Number(product.price))
-    ? `Preço conferido por você na página do produto: ${money(Number(product.price))}.\n`
+    ? `Preço de referência consultado na Shopee: ${money(Number(product.price))}. O valor pode variar conforme a opção/variação selecionada, cupons e condições da oferta; confirme o preço final na página antes de comprar.\n`
     : "Consulte o preço, estoque, frete e condições atuais diretamente na página da oferta.\n";
-  const disclosure="Publicidade | Link de afiliado: posso receber comissão se você comprar por este link, sem custo adicional para você.";
-  const footer=`\n\n${disclosure}\n${link}\n\nPreço, estoque, frete e condições podem mudar. Confira os detalhes na página da oferta.`;
+  const disclosure="PUBLICIDADE | Este é um link de afiliado. Posso receber comissão se você comprar por ele.";
+  const linkLine=`Link da oferta: ${link}`;
+  const conditions="Preço, estoque, frete e condições podem mudar. Confira os detalhes na página da oferta.";
+
   if(format==="story"){
-    return `OFERTA PARA CONFERIR\n\n${title}\n${priceLine}\nToque no link para consultar os detalhes da oferta.${footer}`;
+    return `${disclosure}\n\nOFERTA PARA CONFERIR\n${title}\n${priceLine}Acesse o link para consultar os detalhes da oferta.\n\n${linkLine}\n\n${conditions}`;
   }
   if(format==="facebook"){
-    return `Confira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${disclosure}\nLink: ${link}\n\nAs condições podem mudar; consulte a página antes de comprar.`;
+    return `${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${linkLine}\n\n${conditions}`;
   }
   if(format==="pinterest"){
-    return `${title}\n\nConsulte os detalhes e as condições atuais na página da oferta.\n${priceLine}\n${disclosure}\n${link}`;
+    return `${disclosure}\n\n${title}\n\nConsulte os detalhes e as condições atuais na página da oferta.\n${priceLine}\n${linkLine}\n\n${conditions}`;
   }
   if(format==="tiktok"){
-    return `ROTEIRO CURTO — ${title}\n\nCena 1: mostre o produto usando apenas imagem/vídeo com autorização de uso.\nFala: “Quer conferir os detalhes deste produto? Acesse a oferta pelo link.”\nCena 2: mostre informações que estejam efetivamente descritas na página do produto; não acrescente promessas ou características não verificadas.\n\nDescrição do vídeo:\n${title}\n${priceLine}${disclosure}\n${link}\nPreço, estoque, frete e condições podem mudar. Confira na página da oferta.`;
+    return `ROTEIRO CURTO — ${title}\n\nIdentifique o conteúdo visualmente como PUBLICIDADE e informe que o link é de afiliado.\nCena 1: mostre o produto usando apenas imagem/vídeo com autorização de uso.\nFala: “Quer conferir os detalhes deste produto? Acesse a oferta pelo link.”\nCena 2: mostre informações que estejam efetivamente descritas na página do produto; não acrescente promessas ou características não verificadas.\n\nDESCRIÇÃO DO VÍDEO:\n${disclosure}\n${title}\n${priceLine}${linkLine}\n\n${conditions}`;
   }
-  return `Confira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${disclosure}\nLink: ${link}\n\nAs condições podem mudar; consulte a página antes de comprar.`;
+  return `${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${linkLine}\n\n${conditions}`;
 }
 $("productsJson").addEventListener("input",()=>{currentDataSource="user_supplied";refreshAdProductOptions();});
 $("generateAdDraftBtn").addEventListener("click",()=>{
