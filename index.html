@@ -72,11 +72,12 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
 <div id="commercial" class="tabContent table-wrap"></div><div id="organic" class="tabContent table-wrap hidden"></div><div id="paid" class="tabContent table-wrap hidden"></div></div></div>
 <div class="panel" id="adStudioPanel">
   <h2>4. Estúdio de Divulgação — rascunhos</h2>
-  <p class="muted small">Gera textos-base a partir dos dados importados. Nesta etapa, o painel não publica nas redes sociais e não cria imagens ou vídeos. Não acrescenta avaliações, descontos, benefícios ou características que não estejam comprovados.</p>
+  <p class="muted small">Gera legendas e roteiros a partir dos dados importados. Nesta etapa, o painel não publica nas redes sociais e não cria imagens ou vídeos. Não acrescenta avaliações, descontos, benefícios ou características que não estejam comprovados.</p>
   <div class="row">
     <div class="field"><label for="adProductSelect">Produto</label><select id="adProductSelect"><option value="">Importe produtos primeiro</option></select></div>
-    <div class="field"><label for="adFormatSelect">Formato de divulgação</label><select id="adFormatSelect"><option value="instagram">Instagram — publicação</option><option value="story">Instagram — Story</option><option value="facebook">Facebook — página</option><option value="pinterest">Pinterest — Pin</option><option value="tiktok">TikTok — roteiro curto</option></select></div>
+    <div class="field"><label for="adFormatSelect">Formato de divulgação</label><select id="adFormatSelect"><option value="instagram">Instagram — Feed</option><option value="instagram_reel">Instagram — Reels</option><option value="story">Instagram — Story</option><option value="facebook">Facebook — página</option><option value="pinterest">Pinterest — Pin</option><option value="tiktok">TikTok — roteiro curto</option></select></div>
   </div>
+  <div id="adFormatGuidance" class="status" aria-live="polite">Feed: a URL externa não costuma ser clicável na legenda. Use a chamada para o link da bio e coloque o link de afiliado no perfil.</div>
   <label class="checkline"><input id="adPriceConfirmed" type="checkbox"> Confirmo que conferi agora o preço e a disponibilidade na página atual do produto. Só assim o preço poderá entrar no rascunho.</label>
   <label class="checkline"><input id="adChannelApproved" type="checkbox"> Confirmo que o canal/perfil usado está declarado e aprovado para divulgação no meu cadastro do programa de afiliados.</label>
   <label class="checkline"><input id="adMediaRightsConfirmed" type="checkbox"> Confirmo que qualquer imagem, vídeo, música ou outro material visual que eu adicionar tem autorização de uso.</label>
@@ -85,7 +86,7 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
   <div id="adDraftStatus" class="status" aria-live="polite">Depois de importar produtos, selecione um item para preparar o texto de divulgação.</div>
   <label for="adDraftOutput" style="display:block;margin-top:12px">Texto de divulgação</label>
   <textarea id="adDraftOutput" class="studio-output" readonly placeholder="O rascunho aparecerá aqui."></textarea>
-  <p class="small muted">Este primeiro gerador usa modelos e dados verificados do CSV; ainda não é uma conexão com IA generativa nem com as APIs de publicação das redes sociais.</p>
+  <p class="small muted">Este gerador usa modelos e dados verificados do CSV. Ainda não publica automaticamente. Para Instagram, Feed e Reels podem ser preparados para publicação por API após conexão e permissões Meta; Stories que precisem de adesivo Link exigem finalização manual no aplicativo.</p>
 </div>
 </section>
 <aside><div class="panel"><h2>Configuração do garimpo</h2><div class="metric"><strong>500</strong><span>Meta inicial por categoria</span></div><div class="metric" style="margin-top:9px"><strong>50</strong><span>Meta de análise aprofundada</span></div><div class="metric" style="margin-top:9px"><strong>20</strong><span>Meta do ranking final</span></div><p class="small muted">Parâmetros planejados; dependem da disponibilidade e dos limites da fonte oficial.</p></div>
@@ -237,23 +238,42 @@ function buildAffiliateDraft(product,format,includePrice){
     ? `Preço de referência consultado na Shopee: ${money(Number(product.price))}. O valor pode variar conforme a opção/variação selecionada, cupons e condições da oferta; confirme o preço final na página antes de comprar.\n`
     : "Consulte o preço, estoque, frete e condições atuais diretamente na página da oferta.\n";
   const disclosure="PUBLICIDADE | Este é um link de afiliado. Posso receber comissão se você comprar por ele.";
-  const linkLine=`Link da oferta: ${link}`;
   const conditions="Preço, estoque, frete e condições podem mudar. Confira os detalhes na página da oferta.";
 
   if(format==="story"){
-    return `${disclosure}\n\nOFERTA PARA CONFERIR\n${title}\n${priceLine}Acesse o link para consultar os detalhes da oferta.\n\n${linkLine}\n\n${conditions}`;
+    return `TEXTO PARA A ARTE DO STORY:\nPUBLICIDADE\n${title}\nConfira as opções e condições na Shopee.\n\nINSTRUÇÃO OBRIGATÓRIA ANTES DE PUBLICAR:\nAdicione manualmente o adesivo nativo “Link” do Instagram e cole esta URL:\n${link}\nA URL escrita na arte ou no texto não substitui o adesivo clicável. A API de publicação não adiciona esse adesivo automaticamente.\n\nLEGENDA/DESCRIÇÃO, SE DISPONÍVEL:\n${disclosure}\n${conditions}`;
+  }
+  if(format==="instagram_reel"){
+    return `ROTEIRO PARA INSTAGRAM REELS (15–20 SEGUNDOS)\n\nIDENTIFICAÇÃO VISÍVEL NO VÍDEO: PUBLICIDADE\n\nCena 1 (0–3s) — Abertura: mostre o produto e use a frase “Quer conferir este jogo de chaves?”\nCena 2 (3–10s) — Demonstração: mostre apenas detalhes visíveis e confirmados na página da oferta. Use somente fotos, vídeos e músicas com autorização de uso.\nCena 3 (10–15s) — Chamada: “Confira as opções e as condições pelo link da bio.”\n\nLEGENDA DO REEL:\n${disclosure}\n${title}\n${priceLine}Consulte as variações, o preço final, o frete e as condições na página da oferta. Para acessar, use o link da bio.\n\nLINK DE AFILIADO PARA COLOCAR NA BIO (não conte com URL clicável na legenda):\n${link}\n\n${conditions}`;
+  }
+  if(format==="instagram"){
+    return `LEGENDA PARA INSTAGRAM FEED:\n${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto. Para acessar, use o link da bio.\n\n${conditions}\n\nLINK DE AFILIADO PARA COLOCAR NA BIO (não conte com URL clicável na legenda):\n${link}`;
   }
   if(format==="facebook"){
-    return `${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${linkLine}\n\n${conditions}`;
+    return `${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\nLink da oferta: ${link}\n\n${conditions}`;
   }
   if(format==="pinterest"){
-    return `${disclosure}\n\n${title}\n\nConsulte os detalhes e as condições atuais na página da oferta.\n${priceLine}\n${linkLine}\n\n${conditions}`;
+    return `${disclosure}\n\n${title}\n\nConsulte os detalhes e as condições atuais na página da oferta.\n${priceLine}\nLINK DE DESTINO DO PIN:\n${link}\n\n${conditions}`;
   }
   if(format==="tiktok"){
-    return `ROTEIRO CURTO — ${title}\n\nIdentifique o conteúdo visualmente como PUBLICIDADE e informe que o link é de afiliado.\nCena 1: mostre o produto usando apenas imagem/vídeo com autorização de uso.\nFala: “Quer conferir os detalhes deste produto? Acesse a oferta pelo link.”\nCena 2: mostre informações que estejam efetivamente descritas na página do produto; não acrescente promessas ou características não verificadas.\n\nDESCRIÇÃO DO VÍDEO:\n${disclosure}\n${title}\n${priceLine}${linkLine}\n\n${conditions}`;
+    return `ROTEIRO CURTO — ${title}\n\nIdentifique o conteúdo visualmente como PUBLICIDADE e informe que o link é de afiliado.\nCena 1: mostre o produto usando apenas imagem/vídeo com autorização de uso.\nFala: “Quer conferir as opções deste produto? Acesse o link da bio.”\nCena 2: mostre informações que estejam efetivamente descritas na página do produto; não acrescente promessas ou características não verificadas.\n\nDESCRIÇÃO DO VÍDEO:\n${disclosure}\n${title}\n${priceLine}${conditions}\n\nLINK DE AFILIADO PARA A BIO:\n${link}`;
   }
-  return `${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\n${linkLine}\n\n${conditions}`;
+  return `${disclosure}\n\nConfira esta oferta: ${title}.\n\n${priceLine}Veja fotos, descrição, variações e condições diretamente na página do produto.\n\nLink da oferta: ${link}\n\n${conditions}`;
 }
+function updateAdFormatGuidance(){
+  const format=$("adFormatSelect").value;
+  const guidance={
+    instagram:"Feed: a URL externa não costuma ser clicável na legenda. Use a chamada para o link da bio e coloque o link de afiliado no perfil.",
+    instagram_reel:"Reels: a URL externa não costuma ser clicável na legenda. Use o CTA “link na bio” e mantenha o link de afiliado no perfil. A publicação por API exige conta profissional e permissões Meta.",
+    story:"Stories: para ter acesso clicável, adicione manualmente o adesivo nativo “Link” no app Instagram. A API pode publicar a mídia, mas não adiciona esse adesivo interativo.",
+    facebook:"Facebook: revise se o link aparece como destino clicável no formato de publicação escolhido e confira a prévia antes de publicar.",
+    pinterest:"Pinterest: configure a URL de afiliado como destino do Pin e confira se o destino e a divulgação comercial estão claros.",
+    tiktok:"TikTok: a URL na legenda pode não ser clicável. Use o link de perfil quando a conta e os recursos disponíveis permitirem; confira as regras de conteúdo comercial."
+  };
+  $("adFormatGuidance").textContent=guidance[format]||guidance.instagram;
+}
+$("adFormatSelect").addEventListener("change",updateAdFormatGuidance);
+updateAdFormatGuidance();
 $("productsJson").addEventListener("input",()=>{currentDataSource="user_supplied";refreshAdProductOptions();});
 $("generateAdDraftBtn").addEventListener("click",()=>{
   const products=getCurrentProducts();
@@ -270,7 +290,7 @@ $("generateAdDraftBtn").addEventListener("click",()=>{
   const checks=[];
   if(!includePrice)checks.push("preço omitido porque não foi confirmado agora");
   if(!$("adChannelApproved").checked)checks.push("confirmar que o canal está aprovado/declarado no programa");
-  if(["tiktok","instagram","story","pinterest"].includes(format) && !$("adMediaRightsConfirmed").checked)checks.push("não adicionar imagens, vídeos ou músicas sem autorização");
+  if(["tiktok","instagram","instagram_reel","story","pinterest"].includes(format) && !$("adMediaRightsConfirmed").checked)checks.push("não adicionar imagens, vídeos ou músicas sem autorização");
   checks.push("publicação automática indisponível nesta versão");
   $("adDraftStatus").textContent="Rascunho criado. Antes de publicar: "+checks.join("; ")+". O texto inclui identificação publicitária e link de afiliado.";
 });
