@@ -41,6 +41,12 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
 <div class="notice"><strong>Busca automática pendente:</strong> a integração oficial do Mercado Livre ainda aguarda autorização. Este botão verifica a disponibilidade; não simula resultados nem usa scraping.</div>
 <div id="searchStatus" class="status" aria-live="polite">Aguardando solicitação de busca.</div></div>
 <div class="panel"><h2>2. Analisar produtos disponíveis</h2><p class="muted small">Enquanto a busca oficial não é liberada, você pode testar o motor com produtos em JSON obtidos de uma fonte autorizada. A análise e os rankings são calculados pelo Worker.</p>
+<div class="row" style="margin:12px 0 14px">
+<div class="field"><label for="shopeeCsvFile">Importar arquivo CSV oficial da Shopee</label><input id="shopeeCsvFile" type="file" accept=".csv,text/csv"></div>
+<div><button id="importShopeeCsvBtn" class="secondary" type="button">Importar CSV da Shopee</button></div>
+</div>
+<div id="csvImportStatus" class="status" aria-live="polite">Selecione o CSV baixado em “Obter Link em Massa” na Shopee.</div>
+<p class="muted small">O importador preserva taxa, comissão e link de oferta. Faixas como “400mil+” são mantidas como texto, sem serem tratadas como vendas exatas. Campos ausentes não serão inventados.</p>
 <label for="productsJson">Lista de produtos (JSON)</label>
 <textarea id="productsJson" spellcheck="false" placeholder='[
   {
@@ -75,8 +81,88 @@ function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 function pill(s){const label=s==="prejuizo"?"Prejuízo":s==="equilibrio"?"Equilíbrio":"Lucro";return `<span class="pill ${safe(s)}">${label}</span>`;}
 function table(items,channel){if(!items?.length)return '<p class="muted small">Nenhum produto com dados suficientes para este ranking.</p>';const fin=channel!=="commercial";return `<table><thead><tr>${fin?"<th>Pos.</th><th>Produto</th><th>Lucro/venda</th><th>Lucro mensal estimado</th><th>Status</th>":"<th>Pos.</th><th>Produto</th><th>Pontuação</th><th>Comissão</th><th>Comissão estimada</th>"}</tr></thead><tbody>${items.slice(0,fin?20:50).map((p,i)=>{const x=fin?p.profit_analysis?.[channel]:null;return `<tr><td>${fin?(p.profit_ranking??i+1):(p.ranking??i+1)}</td><td>${safe(p.title)}</td>${fin?`<td>${money(x?.net_profit_per_sale)}</td><td>${money(x?.estimated_monthly_profit)}</td><td>${pill(p.profit_status)}</td>`:`<td>${p.opportunity_score??"—"}</td><td>${p.commission_confirmed?"Confirmada":"Não confirmada"}</td><td>${money(p.estimated_commission_per_sale)}</td>`}</tr>`}).join("")}</tbody></table>`;}
 function showTab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));document.querySelectorAll(".tabContent").forEach(e=>e.classList.toggle("hidden",e.id!==n));}
+let currentDataSource="user_supplied";
+function parseCsv(text){
+  text=String(text||"").replace(/^\uFEFF/,"");
+  const rows=[];let row=[],cell="",quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(quoted){
+      if(ch==='"' && text[i+1]==='"'){cell+='"';i++;}
+      else if(ch==='"') quoted=false;
+      else cell+=ch;
+    }else{
+      if(ch==='"' && cell.length===0) quoted=true;
+      else if(ch===","){row.push(cell);cell="";}
+      else if(ch==="\n"){row.push(cell.replace(/\r$/, ""));if(row.some(v=>v.trim()!==""))rows.push(row);row=[];cell="";}
+      else cell+=ch;
+    }
+  }
+  if(cell.length||row.length){row.push(cell.replace(/\r$/, ""));if(row.some(v=>v.trim()!==""))rows.push(row);}
+  return rows;
+}
+function parseBrazilianNumber(value){
+  if(value===null||value===undefined)return null;
+  let s=String(value).trim().replace(/^R\$/i,"").replace(/\s/g,"").replace(/[^0-9,.-]/g,"");
+  if(!s)return null;
+  if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",", ".");
+  else if(s.includes(","))s=s.replace(",", ".");
+  const n=Number(s);return Number.isFinite(n)?n:null;
+}
+function parseShopeeUrl(value){
+  try{const u=new URL(String(value||"").trim());return u.protocol==="https:" && (u.hostname==="shopee.com.br" || u.hostname.endsWith(".shopee.com.br"))?u.href:null;}catch{return null;}
+}
+$("importShopeeCsvBtn").addEventListener("click",async()=>{
+  const file=$("shopeeCsvFile").files?.[0];
+  if(!file){$("csvImportStatus").textContent="Selecione primeiro o arquivo CSV baixado da Shopee.";return;}
+  $("importShopeeCsvBtn").disabled=true;
+  try{
+    const rows=parseCsv(await file.text());
+    if(rows.length<2)throw new Error("O arquivo não contém linhas de produtos.");
+    const headers=rows[0].map(h=>h.trim().toLocaleLowerCase("pt-BR"));
+    const col=name=>headers.indexOf(name.toLocaleLowerCase("pt-BR"));
+    const required=["ID do Item","Nome do Item","Preço","Taxa de Comissão","Comissão","Link do produto","Link de Oferta"];
+    const missing=required.filter(name=>col(name)<0);
+    if(missing.length)throw new Error("Não encontrei as colunas obrigatórias: "+missing.join(", "));
+    const products=[];const seen=new Set();let skipped=0;
+    for(const cells of rows.slice(1)){
+      const get=name=>String(cells[col(name)]??"").trim();
+      const id=get("ID do Item"),title=get("Nome do Item"),price=parseBrazilianNumber(get("Preço"));
+      const rate=parseBrazilianNumber(get("Taxa de Comissão").replace("%",""));
+      const amount=parseBrazilianNumber(get("Comissão"));
+      const productUrl=parseShopeeUrl(get("Link do produto"));
+      const affiliateUrl=parseShopeeUrl(get("Link de Oferta"));
+      if(!id||!title||price===null||!affiliateUrl){skipped++;continue;}
+      if(seen.has(id)){skipped++;continue;}seen.add(id);
+      const commissionConfirmed=rate!==null && amount!==null;
+      products.push({
+        id,
+        title,
+        price,
+        commission_rate:commissionConfirmed?rate:null,
+        commission_confirmed:commissionConfirmed,
+        commission_amount_reported:commissionConfirmed?amount:null,
+        estimated_commission_per_sale:commissionConfirmed?amount:null,
+        affiliate_url:affiliateUrl,
+        product_url:productUrl,
+        permalink:productUrl,
+        seller_name:get("Nome da Loja")||null,
+        sales_label:get("Vendas")||null,
+        data_source:"shopee_affiliate_csv"
+      });
+    }
+    if(!products.length)throw new Error("Nenhum produto válido com link de oferta foi encontrado.");
+    $("productsJson").value=JSON.stringify(products,null,2);
+    currentDataSource="shopee_affiliate_csv";
+    $("csvImportStatus").textContent=`Importação concluída: ${products.length} produto(s). ${skipped} linha(s) ignorada(s). Taxas e links foram importados; faixas de vendas foram preservadas como texto. Confira os dados e clique em “Analisar produtos”.`;
+    $("analysisStatus").textContent="Produtos importados do CSV oficial da Shopee. Informe os custos por venda antes de interpretar os rankings financeiros.";
+  }catch(e){$("csvImportStatus").textContent=`Não foi possível importar o CSV: ${e.message}`;}
+  finally{$("importShopeeCsvBtn").disabled=false;}
+});
+$("productsJson").addEventListener("input",()=>{currentDataSource="user_supplied";});
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 $("loadDemoBtn").addEventListener("click",()=>{
+  currentDataSource="demo";
   const demoProducts=[
     {id:"DEMO-01",title:"Produto demonstração A - lucro mensal maior",price:100,original_price:120,sold_quantity:500,commission_rate:20,commission_confirmed:true,seller_reputation:95,competitors_count:10,free_shipping:true,estimated_monthly_sales:30},
     {id:"DEMO-02",title:"Produto demonstração B - lucro mensal menor",price:100,original_price:110,sold_quantity:300,commission_rate:10,commission_confirmed:true,seller_reputation:90,competitors_count:15,free_shipping:true,estimated_monthly_sales:10},
@@ -88,6 +174,6 @@ $("loadDemoBtn").addEventListener("click",()=>{
   $("analysisStatus").textContent="Dados fictícios carregados. Clique em Analisar produtos para executar o teste.";
 });
 $("searchBtn").addEventListener("click",async()=>{const category=$("customCategory").value.trim()||$("category").value;$("searchBtn").disabled=true;$("searchStatus").textContent="Consultando disponibilidade da busca oficial…";try{const r=await fetch(`${API_BASE}/api/search?category=${encodeURIComponent(category)}`);const d=await r.json();if(r.status===503||d.status==="pending")$("searchStatus").textContent="A busca automática ainda aguarda autorização oficial do Mercado Livre. Nenhuma pesquisa externa foi executada. Use a análise abaixo enquanto isso.";else if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);else $("searchStatus").textContent=JSON.stringify(d,null,2);}catch(e){$("searchStatus").textContent=`Não foi possível consultar a busca: ${e.message}`;}finally{$("searchBtn").disabled=false;}});
-$("analyzeBtn").addEventListener("click",async()=>{$("analyzeBtn").disabled=true;$("analysisStatus").textContent="Enviando produtos para análise…";try{const products=JSON.parse($("productsJson").value);if(!Array.isArray(products)||!products.length)throw new Error("Informe uma lista JSON com pelo menos um produto.");const assumptions={};if($("organicCost").value!=="")assumptions.organic_cost_per_sale=Number($("organicCost").value);if($("paidCost").value!=="")assumptions.paid_cost_per_sale=Number($("paidCost").value);const r=await fetch(`${API_BASE}/api/analyze`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:"user_supplied",profit_assumptions:assumptions,products})});const d=await r.json();if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);$("sampleSize").textContent=d.sample_size??products.length;$("averagePrice").textContent=money(d.indicators?.average_price);$("medianPrice").textContent=money(d.indicators?.median_price);$("commercial").innerHTML=table(d.products||[],"commercial");$("organic").innerHTML=table(d.profit_rankings?.organic||[],"organic");$("paid").innerHTML=table(d.profit_rankings?.paid||[],"paid");$("results").classList.remove("hidden");showTab("commercial");$("analysisStatus").textContent=`Análise concluída. ${d.sample_size??products.length} produto(s) processado(s).`;}catch(e){$("analysisStatus").textContent=`Não foi possível concluir a análise: ${e.message}`;}finally{$("analyzeBtn").disabled=false;}});
+$("analyzeBtn").addEventListener("click",async()=>{$("analyzeBtn").disabled=true;$("analysisStatus").textContent="Enviando produtos para análise…";try{const products=JSON.parse($("productsJson").value);if(!Array.isArray(products)||!products.length)throw new Error("Informe uma lista JSON com pelo menos um produto.");const assumptions={};if($("organicCost").value!=="")assumptions.organic_cost_per_sale=Number($("organicCost").value);if($("paidCost").value!=="")assumptions.paid_cost_per_sale=Number($("paidCost").value);const r=await fetch(`${API_BASE}/api/analyze`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:currentDataSource,profit_assumptions:assumptions,products})});const d=await r.json();if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);$("sampleSize").textContent=d.sample_size??products.length;$("averagePrice").textContent=money(d.indicators?.average_price);$("medianPrice").textContent=money(d.indicators?.median_price);$("commercial").innerHTML=table(d.products||[],"commercial");$("organic").innerHTML=table(d.profit_rankings?.organic||[],"organic");$("paid").innerHTML=table(d.profit_rankings?.paid||[],"paid");$("results").classList.remove("hidden");showTab("commercial");$("analysisStatus").textContent=`Análise concluída. ${d.sample_size??products.length} produto(s) processado(s).`;}catch(e){$("analysisStatus").textContent=`Não foi possível concluir a análise: ${e.message}`;}finally{$("analyzeBtn").disabled=false;}});
 </script>
 </body></html>
