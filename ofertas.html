@@ -66,7 +66,7 @@
     function validAffiliateUrl(value){
       try{const url=new URL(String(value||""));return url.protocol==="https:" && url.hostname==="s.shopee.com.br" ? url.href : null;}catch{return null;}
     }
-    function productVisual(category){return category==="Ferramentas"?"🧰":"🧊";}
+    function productVisual(category){if(category==="Ferramentas")return "🧰";if(category==="Casa e dia a dia")return "🧊";return "🛍️";}
     function renderProducts(items){
       const root=document.getElementById("offers");
       const valid=(Array.isArray(items)?items:[]).filter(p=>p && p.title && validAffiliateUrl(p.affiliate_url));
@@ -86,18 +86,39 @@
         </article>`;
       }).join("");
     }
+    const API_BASE="https://afiliadoai-api.sergioajudarte.workers.dev";
+    function formatUpdated(value){
+      if(!value)return "Catálogo atualizado";
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?"Catálogo atualizado":`Catálogo atualizado em ${date.toLocaleString("pt-BR")}`;
+    }
+    async function loadStaticFallback(){
+      const response=await fetch("./ofertas.json",{cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const catalog=await response.json();
+      if(catalog.disclosure)document.getElementById("disclosure").textContent=catalog.disclosure;
+      renderProducts(catalog.products);
+      document.getElementById("updated").textContent="Catálogo de contingência (arquivo estático)";
+    }
     async function loadCatalog(){
       const status=document.getElementById("updated");
       try{
-        const response=await fetch("./ofertas.json",{cache:"no-store"});
+        const response=await fetch(`${API_BASE}/api/offers`,{cache:"no-store"});
         if(!response.ok)throw new Error(`HTTP ${response.status}`);
         const catalog=await response.json();
+        if(catalog.status!=="success"||!Array.isArray(catalog.products)||!catalog.products.length){
+          await loadStaticFallback();
+          return;
+        }
         if(catalog.disclosure)document.getElementById("disclosure").textContent=catalog.disclosure;
         renderProducts(catalog.products);
-        status.textContent=catalog.updated_at?`Catálogo atualizado em ${catalog.updated_at}`:"Catálogo atualizado";
+        status.textContent=formatUpdated(catalog.updated_at);
       }catch(error){
-        document.getElementById("offers").innerHTML='<div class="error">Não foi possível carregar as ofertas agora. Tente atualizar a página mais tarde.</div>';
-        status.textContent="Catálogo indisponível";
+        try{await loadStaticFallback();}
+        catch{
+          document.getElementById("offers").innerHTML='<div class="error">Não foi possível carregar as ofertas agora. Tente atualizar a página mais tarde.</div>';
+          status.textContent="Catálogo indisponível";
+        }
       }
     }
     loadCatalog();

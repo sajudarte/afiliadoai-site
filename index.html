@@ -90,7 +90,17 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
 </div>
 </section>
 <aside><div class="panel"><h2>Configuração do garimpo</h2><div class="metric"><strong>500</strong><span>Meta inicial por categoria</span></div><div class="metric" style="margin-top:9px"><strong>50</strong><span>Meta de análise aprofundada</span></div><div class="metric" style="margin-top:9px"><strong>20</strong><span>Meta do ranking final</span></div><p class="small muted">Parâmetros planejados; dependem da disponibilidade e dos limites da fonte oficial.</p></div>
-<div class="panel"><h2>Regras de confiabilidade</h2><ul class="small muted" style="padding-left:18px;margin-bottom:0"><li>Comissão só entra no cálculo quando confirmada.</li><li>Custos ausentes não geram lucro fictício.</li><li>Estimativas são identificadas como estimativas.</li><li>Resultados exigem validação humana.</li></ul></div></aside></div>
+<div class="panel"><h2>Regras de confiabilidade</h2><ul class="small muted" style="padding-left:18px;margin-bottom:0"><li>Comissão só entra no cálculo quando confirmada.</li><li>Custos ausentes não geram lucro fictício.</li><li>Estimativas são identificadas como estimativas.</li><li>Resultados exigem validação humana.</li></ul></div>
+<div class="panel"><h2>Catálogo público</h2>
+<p class="small muted">Publique na vitrine os produtos do CSV oficial atualmente carregado neste painel. A publicação substitui o catálogo inteiro; use um CSV com todas as ofertas que deseja manter.</p>
+<label for="offersAdminToken">Token administrativo do catálogo</label>
+<input id="offersAdminToken" type="password" autocomplete="off" placeholder="Cole o token salvo na Cloudflare" style="margin:7px 0 12px">
+<label class="checkline"><input id="offersChannelApproved" type="checkbox"> Confirmo que a vitrine/perfil usado para divulgar os links está cadastrado e autorizado no meu programa de afiliados.</label>
+<button id="publishOffersBtn" type="button">Publicar produtos na vitrine</button>
+<div id="offersPublishStatus" class="status" aria-live="polite">Importe o CSV oficial da Shopee primeiro. A vitrine pública mantém a identificação de publicidade e não exibe preço ou comissão.</div>
+<p class="small"><a href="https://sajudarte.github.io/afiliadoai-site/ofertas.html" target="_blank" rel="noopener">Abrir vitrine pública</a></p>
+<p class="small muted">O token é enviado apenas na requisição de publicação e não é salvo no navegador. Até 100 ofertas por publicação.</p>
+</div></aside></div>
 </main><footer>Afiliado AI · Projeto privado de pesquisa e análise comercial</footer>
 <script>
 const API_BASE="https://afiliadoai-api.sergioajudarte.workers.dev";
@@ -320,6 +330,47 @@ $("loadDemoBtn").addEventListener("click",()=>{
   $("analysisStatus").textContent="Dados fictícios carregados. Clique em Analisar produtos para executar o teste.";
 });
 refreshAdProductOptions();
+$("publishOffersBtn").addEventListener("click",async()=>{
+  const status=$("offersPublishStatus");
+  const token=$("offersAdminToken").value.trim();
+  if(currentDataSource!=="shopee_affiliate_csv"){
+    status.textContent="Bloqueado: importe novamente o CSV oficial da Shopee antes de publicar. Dados de demonstração ou JSON editado não podem ser publicados por este botão.";
+    return;
+  }
+  if(!$("offersChannelApproved").checked){
+    status.textContent="Confirme primeiro que o canal/perfil da vitrine está cadastrado e autorizado no programa de afiliados.";
+    return;
+  }
+  if(!token){status.textContent="Informe o token administrativo configurado na Cloudflare.";return;}
+  const current=getCurrentProducts();
+  const products=current.map(p=>({
+    id:p.id,
+    title:p.title,
+    seller:p.seller_name||p.seller||"",
+    category:p.category||"Ofertas",
+    affiliate_url:p.affiliate_url,
+    product_url:p.product_url||p.permalink||null
+  }));
+  if(!products.length||products.length>100){status.textContent="O catálogo precisa ter entre 1 e 100 produtos.";return;}
+  $("publishOffersBtn").disabled=true;
+  status.textContent="Enviando ofertas para o catálogo seguro…";
+  try{
+    const response=await fetch(`${API_BASE}/api/offers`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
+      body:JSON.stringify({products})
+    });
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||`Erro HTTP ${response.status}`);
+    status.textContent=`Publicado com sucesso: ${result.product_count} oferta(s). A vitrine já pode buscar o catálogo atualizado. A propagação global do KV pode levar alguns instantes.`;
+    $("offersAdminToken").value="";
+  }catch(error){
+    status.textContent=`Não foi possível publicar: ${error.message}`;
+  }finally{
+    $("publishOffersBtn").disabled=false;
+  }
+});
+
 $("searchBtn").addEventListener("click",async()=>{const category=$("customCategory").value.trim()||$("category").value;$("searchBtn").disabled=true;$("searchStatus").textContent="Consultando disponibilidade da busca oficial…";try{const r=await fetch(`${API_BASE}/api/search?category=${encodeURIComponent(category)}`);const d=await r.json();if(r.status===503||d.status==="pending")$("searchStatus").textContent="A busca automática ainda aguarda autorização oficial do Mercado Livre. Nenhuma pesquisa externa foi executada. Use a análise abaixo enquanto isso.";else if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);else $("searchStatus").textContent=JSON.stringify(d,null,2);}catch(e){$("searchStatus").textContent=`Não foi possível consultar a busca: ${e.message}`;}finally{$("searchBtn").disabled=false;}});
 $("analyzeBtn").addEventListener("click",async()=>{$("analyzeBtn").disabled=true;$("analysisStatus").textContent="Enviando produtos para análise…";try{const products=JSON.parse($("productsJson").value);if(!Array.isArray(products)||!products.length)throw new Error("Informe uma lista JSON com pelo menos um produto.");const assumptions={};if($("organicCost").value!=="")assumptions.organic_cost_per_sale=Number($("organicCost").value);if($("paidCost").value!=="")assumptions.paid_cost_per_sale=Number($("paidCost").value);const r=await fetch(`${API_BASE}/api/analyze`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:currentDataSource,profit_assumptions:assumptions,products})});const d=await r.json();if(!r.ok)throw new Error(d.error||`Erro HTTP ${r.status}`);$("sampleSize").textContent=d.sample_size??products.length;$("averagePrice").textContent=money(d.indicators?.average_price);$("medianPrice").textContent=money(d.indicators?.median_price);$("commercial").innerHTML=table(d.products||[],"commercial");$("organic").innerHTML=table(d.profit_rankings?.organic||[],"organic");$("paid").innerHTML=table(d.profit_rankings?.paid||[],"paid");$("results").classList.remove("hidden");showTab("commercial");$("analysisStatus").textContent=`Análise concluída. ${d.sample_size??products.length} produto(s) processado(s).`;}catch(e){$("analysisStatus").textContent=`Não foi possível concluir a análise: ${e.message}`;}finally{$("analyzeBtn").disabled=false;}});
 </script>
