@@ -24,6 +24,7 @@ button.secondary{background:#eaf0fb;color:#1e40af;border:1px solid #c7d7f7}butto
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:13px}.metric strong{display:block;font-size:1.35rem;color:var(--navy)}.metric span{font-size:.78rem;color:var(--muted)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tab{background:#f1f5f9;color:#334155;padding:8px 12px}.tab.active{background:var(--navy);color:white}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#475569;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+.score-details{min-width:190px;max-width:330px;white-space:normal}.score-details summary{cursor:pointer;color:#1e40af;font-weight:750}.score-details div{padding:8px 0;white-space:normal}.score-details ul{margin:6px 0 10px;padding-left:18px}.score-details li{white-space:normal;margin:4px 0}.score-details strong{display:block;margin-top:6px}
 .pill{display:inline-block;border-radius:999px;padding:3px 8px;font-size:.75rem;font-weight:800}.lucro{background:#dcfce7;color:#166534}.prejuizo{background:#fee2e2;color:#991b1b}.equilibrio{background:#fef3c7;color:#92400e}
 .hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:.82rem;padding:22px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){main{padding:20px 12px 40px}.panel{padding:15px}.metrics{grid-template-columns:1fr 1fr}}
@@ -79,7 +80,30 @@ const $=id=>document.getElementById(id);
 function money(v){if(v===null||v===undefined||v==="")return "—";return Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function pill(s){const label=s==="prejuizo"?"Prejuízo":s==="equilibrio"?"Equilíbrio":"Lucro";return `<span class="pill ${safe(s)}">${label}</span>`;}
-function table(items,channel){if(!items?.length)return '<p class="muted small">Nenhum produto com dados suficientes para este ranking.</p>';const fin=channel!=="commercial";return `<table><thead><tr>${fin?"<th>Pos.</th><th>Produto</th><th>Lucro/venda</th><th>Lucro mensal estimado</th><th>Status</th>":"<th>Pos.</th><th>Produto</th><th>Pontuação</th><th>Comissão</th><th>Comissão estimada</th>"}</tr></thead><tbody>${items.slice(0,fin?20:50).map((p,i)=>{const x=fin?p.profit_analysis?.[channel]:null;return `<tr><td>${fin?(p.profit_ranking??i+1):(p.ranking??i+1)}</td><td>${safe(p.title)}</td>${fin?`<td>${money(x?.net_profit_per_sale)}</td><td>${money(x?.estimated_monthly_profit)}</td><td>${pill(p.profit_status)}</td>`:`<td>${p.opportunity_score??"—"}</td><td>${p.commission_confirmed?"Confirmada":"Não confirmada"}</td><td>${money(p.estimated_commission_per_sale)}</td>`}</tr>`}).join("")}</tbody></table>`;}
+function table(items,channel){
+  if(!items?.length)return '<p class="muted small">Nenhum produto com dados suficientes para este ranking.</p>';
+  const fin=channel!=="commercial";
+  const headings=fin
+    ? "<th>Pos.</th><th>Produto</th><th>Lucro/venda</th><th>Lucro mensal estimado</th><th>Status</th>"
+    : "<th>Pos.</th><th>Produto</th><th>Pontuação</th><th>Comissão</th><th>Comissão estimada</th><th>Sinal de vendas</th><th>Cobertura</th><th>Justificativa</th>";
+  const rows=items.slice(0,fin?20:50).map((p,i)=>{
+    const x=fin?p.profit_analysis?.[channel]:null;
+    if(fin){
+      return `<tr><td>${p.profit_ranking??i+1}</td><td>${safe(p.title)}</td><td>${money(x?.net_profit_per_sale)}</td><td>${money(x?.estimated_monthly_profit)}</td><td>${pill(p.profit_status)}</td></tr>`;
+    }
+    const demandSignal=p.sales_label
+      ? `${safe(p.sales_label)} (faixa aproximada)`
+      : (p.sold_quantity!==null && p.sold_quantity!==undefined ? `${safe(p.sold_quantity)} (valor informado)` : "Não informado");
+    const coverage=(p.data_coverage!==null && p.data_coverage!==undefined && Number.isFinite(Number(p.data_coverage)))
+      ? `${safe(p.data_coverage)}/100`
+      : "—";
+    const reasons=Array.isArray(p.opportunity_reasons)?p.opportunity_reasons:[];
+    const missing=Array.isArray(p.missing_data)?p.missing_data:[];
+    const details=`<details class="score-details"><summary>Ver critérios</summary><div><strong>Motivos da pontuação</strong>${reasons.length?`<ul>${reasons.map(v=>`<li>${safe(v)}</li>`).join("")}</ul>`:'<p>O Worker não retornou justificativas.</p>'}${missing.length?`<strong>Dados ausentes ou aproximados</strong><ul>${missing.map(v=>`<li>${safe(v)}</li>`).join("")}</ul>`:''}</div></details>`;
+    return `<tr><td>${p.ranking??i+1}</td><td>${safe(p.title)}</td><td>${safe(p.opportunity_score??"—")}</td><td>${p.commission_confirmed?"Confirmada":"Não confirmada"}</td><td>${money(p.estimated_commission_per_sale)}</td><td>${demandSignal}</td><td>${coverage}</td><td>${details}</td></tr>`;
+  }).join("");
+  return `<table><thead><tr>${headings}</tr></thead><tbody>${rows}</tbody></table>`;
+}
 function showTab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));document.querySelectorAll(".tabContent").forEach(e=>e.classList.toggle("hidden",e.id!==n));}
 let currentDataSource="user_supplied";
 function parseCsv(text){
